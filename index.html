@@ -50,6 +50,13 @@ input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px
 @media(max-width:380px){.dg{width:26px;height:46px}.lcd.mini .dg{width:12px;height:21px}}
 .lb{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;background:var(--card)}
 .lh{display:flex;gap:6px;align-items:center;margin-bottom:8px}.lh input{margin:0;font-weight:600}
+select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:3px}
+.tw{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--accbg);color:var(--ink)}
+.err{color:var(--neg);font-weight:600;margin:10px 0}
 .credit{text-align:center;color:var(--mute);font-size:.85rem;margin-top:32px;padding-top:14px;border-top:1px solid var(--line)}
 </style>
 </head>
@@ -113,14 +120,15 @@ var C=[
  n:'Operators = (Target × SMV) ÷ (Efficiency% × Hours × 60)'},
 {id:'ord',e:'📦',t:'Order Days & Takt Time',f:[['qty','Order quantity','pcs',10000],['dt','Daily output','pcs',700],['wm','Daily working time','min',480],['dm','Daily demand (for Takt)','pcs',700]],
  o:function(v){var t=dv(v.wm,v.dm);return[['Days required',dv(v.qty,v.dt),'days',1],['Rounded up',v.dt?Math.ceil(v.qty/v.dt):NaN,'days'],['Takt time',t,'min/pc'],['Takt time',t*60,'sec/pc']]},
- n:'Days = Order ÷ Daily output. Takt time = Daily working time ÷ Daily demand.'}
+ n:'Days = Order ÷ Daily output. Takt time = Daily working time ÷ Daily demand.'},
+{id:'rd',e:'🗓️',t:'Required Run Days (Order Plan)',rd:1,n:'Target % of each day comes from the learning-curve policy: Target Help = (SMV range code for New/Repeat) × 3 for Special buyers. Day 1 to 10 are read from the policy table, later days continue from the previous day plus the daily increment of the buyer and item. Target pcs = Target% × Working hours × Manpower × 60 ÷ SMV. The plan runs until cumulative production passes the order quantity, and the last day counts fully.'}
 ];
 var menu=$('menu'),view=$('view');
 menu.innerHTML=C.map(function(c,i){return '<button data-i="'+i+'"><span>'+c.e+'</span>'+c.t+'</button>'}).join('');
 menu.addEventListener('click',function(e){var b=e.target.closest('button');if(b)open(C[+b.dataset.i])});
 function home(){clearInterval(ivs);view.oninput=view.onclick=null;view.classList.add('hide');menu.classList.remove('hide');window.scrollTo(0,0)}
 function head(c){return '<button class="back" id="bk">← All calculators</button><h2>'+c.e+' '+c.t+'</h2>'}
-function open(c){clearInterval(ivs);view.oninput=view.onclick=null;menu.classList.add('hide');view.classList.remove('hide');window.scrollTo(0,0);c.sw?stopwatch(c):c.vr?variance(c):calc(c)}
+function open(c){clearInterval(ivs);view.oninput=view.onclick=null;menu.classList.add('hide');view.classList.remove('hide');window.scrollTo(0,0);c.sw?stopwatch(c):c.vr?variance(c):c.rd?runDays(c):calc(c)}
 function calc(c){var s=load(c.id)||{},h=head(c)+'<div class="fields">';
  c.f.forEach(function(f){h+='<label>'+f[1]+' <small>('+f[2]+')</small><input type="number" inputmode="decimal" step="any" data-k="'+f[0]+'" value="'+(s[f[0]]!=null?s[f[0]]:f[3])+'">'+(f[4]?'<div class="lcd mini" data-t="'+f[0]+'" aria-hidden="true"></div>':'')+'</label>'});
  view.innerHTML=h+'</div><div id="out"></div><p class="note">'+c.n+'</p><button class="lo" id="rs">Restore default values</button>';
@@ -137,6 +145,22 @@ function variance(c){var D=load('varlines')||[{n:'Line 1',smv:12.5,tg:1000,op:92
  view.oninput=function(e){var t=e.target;if(t.dataset.i==null)return;D[+t.dataset.i][t.dataset.f]=t.value;save('varlines',D);out()};
  view.onclick=function(e){var x=e.target.dataset&&e.target.dataset.x;if(x==null)return;D.splice(+x,1);save('varlines',D);draw()};
  draw()}
+var POL={"heads":[3,4,5,6,7,9,12,15,18,21],"rows":[[0.3,0.25,0.2,0.2,0.15,0.3,0.2,0.2,0.15,0.15],[0.6,0.45,0.4,0.4,0.25,0.6,0.4,0.4,0.25,0.25],[0.75,0.65,0.55,0.55,0.35,0.65,0.6,0.5,0.35,0.35],[0.75,0.75,0.65,0.65,0.5,0.65,0.65,0.6,0.45,0.45],[0.75,0.75,0.75,0.7,0.65,0.65,0.65,0.65,0.55,0.55],[0.75,0.75,0.75,0.75,0.7,0.65,0.65,0.65,0.65,0.6],[0.75,0.75,0.75,0.75,0.75,0.65,0.65,0.65,0.65,0.65],[0.75,0.75,0.75,0.75,0.75,0.65,0.65,0.65,0.65,0.65],[0.75,0.75,0.75,0.75,0.75,0.65,0.65,0.65,0.65,0.65],[0.75,0.75,0.75,0.75,0.75,0.65,0.65,0.65,0.65,0.65]],"rng":[[0,40.99,4,3],[41,65.99,5,4],[66,90.99,6,5],[91,1000,7,6]],"inc":{"Special|Jacket":{"16":0.01,"17":0.01,"18":0.01,"19":0.01,"20":0.01,"21":0.01,"22":0.01,"23":0.01,"24":0.01,"25":0.01},"Special|Pant":{"16":0.01,"17":0.01,"18":0.01,"19":0.01,"20":0.01,"21":0.01,"22":0.01,"23":0.01,"24":0.01,"25":0.01},"Regular|Jacket":{"31":0.01,"32":0.01,"33":0.01,"34":0.01,"35":0.01,"61":0.01,"62":0.01,"63":0.01,"64":0.01,"65":0.01},"Regular|Pant":{"16":0.01,"17":0.01,"18":0.01,"19":0.01,"20":0.01,"31":0.01,"32":0.01,"33":0.01,"34":0.01,"35":0.01}}};
+function planRun(v){var rg=POL.rng[POL.rng.length-1];for(var i=0;i<POL.rng.length;i++){if(v.smv<=POL.rng[i][1]){rg=POL.rng[i];break}}
+ var code=(v.rep==='New'?rg[2]:rg[3]),help=code*(v.buyer==='Special'?3:1),col=POL.heads.indexOf(help),inc=POL.inc[v.buyer+'|'+v.item]||{},out=[],cum=0,prev=NaN,d=0,inMin=v.wh*v.mp*60;
+ if(col<0||!(v.smv>0))return {err:'No policy found for this SMV, buyer type or item.',help:help,code:code};
+ while(cum<=v.order&&d<3000){d++;var base=d<=10?POL.rows[d-1][col]:prev,c=base+(inc[d]||0),prod=c*v.wh*v.mp*60/v.smv;prev=c;cum+=prod;out.push({d:d,c:c,p:prod,y:cum,im:inMin,tm:inMin*c})}
+ return {days:out,help:help,code:code,capped:d>=3000&&cum<=v.order}}
+function runDays(c){var s=load('rundays')||{smv:20,wh:10,mp:50,order:170000,buyer:'Special',item:'Jacket',rep:'New'};
+ function opt(a,sel){return a.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+x+'</option>'}).join('')}
+ function num(k,l,u){return '<label>'+l+' <small>('+u+')</small><input type="number" inputmode="decimal" step="any" data-k="'+k+'" value="'+esc(s[k])+'"></label>'}
+ view.innerHTML=head(c)+'<div class="fields">'+num('smv','SMV','min')+num('wh','Working hours (WH)','hrs')+num('mp','Manpower (MP)','persons')+num('order','Total order','pcs')+'<label>Buyer type<select data-k="buyer">'+opt(['Special','Regular'],s.buyer)+'</select></label><label>Item name<select data-k="item">'+opt(['Jacket','Pant'],s.item)+'</select></label><label>New / Repeat<select data-k="rep">'+opt(['New','Repeat'],s.rep)+'</select></label></div><div id="rsum"></div><div id="rtab"></div><p class="note">'+c.n+'</p>';
+ function run(){var v={},sv={};view.querySelectorAll('[data-k]').forEach(function(i){var k=i.dataset.k;sv[k]=i.value;v[k]=i.tagName==='SELECT'?i.value:n(i.value)});save('rundays',sv);
+  var r=planRun(v);if(r.err){$('rsum').innerHTML='<div class="err">'+r.err+'</div>';$('rtab').innerHTML='';return}
+  var D=r.days,T=0,I=0;D.forEach(function(x){T+=x.tm;I+=x.im});var last=D[D.length-1],pc=function(x){return Math.round(x).toLocaleString('en-US')};
+  $('rsum').innerHTML=rows([['Total run days',D.length,'days',1],['Average target',dv(T,I)*100,'%'],['Target Help (learning curve)',r.help,'('+r.code+(v.buyer==='Special'?' × 3':'')+')'],['Total planned production',last.y,'pcs'],['Excess over order',last.y-v.order,'pcs'],['Daily input',D[0].im,'min']])+(r.capped?'<div class="err">Stopped at 3000 days. Check SMV, manpower and order quantity.</div>':'');
+  $('rtab').innerHTML='<div class="tw"><table><thead><tr><th>Day</th><th>Target %</th><th>Target pcs</th><th>YTD pcs</th><th>Input Min</th><th>Target Min</th></tr></thead><tbody>'+D.map(function(x){return '<tr><td>'+x.d+'</td><td>'+fm(x.c*100)+'%</td><td>'+pc(x.p)+'</td><td>'+pc(x.y)+'</td><td>'+pc(x.im)+'</td><td>'+pc(x.tm)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+ view.oninput=run;$('bk').onclick=home;run()}
 function stopwatch(c){var laps=load('sw')||[],run=false,ls=0,acc=0,wl=null,p=load('swp')||{rt:100,al:15};
  view.innerHTML=head(c)+'<div class="lcd" id="swt" aria-live="off"></div><div class="sub2" id="swi"></div><div class="seg3"><button id="s1">Start</button><button id="s2">Lap</button><button id="s3">Reset</button></div><div class="adds"><input id="sm" type="number" inputmode="decimal" step="any" placeholder="Add time manually (sec)"><button class="lo" id="sa">Add</button></div><div id="sl"></div><div class="fields"><label>Rating <small>(%)</small><input id="rt" type="number" inputmode="decimal" value="'+p.rt+'"></label><label>Allowance <small>(%)</small><input id="al" type="number" inputmode="decimal" value="'+p.al+'"></label></div><div id="out"></div><p class="note">'+c.n+'</p>';
  function draw(){var k=laps.length,sum=laps.reduce(function(a,b){return a+b},0),avg=k?sum/k:NaN,rt=n($('rt').value),al=n($('al').value),b=avg*rt/100,s=b*(1+al/100);

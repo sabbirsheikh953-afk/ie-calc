@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IE ক্যালকুলেটর</title>
+<meta name="theme-color" content="#0f2a3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#12212b;--mute:#566872;--line:#d5dfe5;--acc:#0b6b9e;--accbg:#e1f0f8;--pos:#1f7a4d;--neg:#b5412f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d171e;--card:#15232d;--ink:#e6eff4;--mute:#9bb0bb;--line:#263a46;--acc:#6cc0ee;--accbg:#1a3342;--pos:#5fcf94;--neg:#ef8a76;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d171e;--card:#15232d;--ink:#e6eff4;--mute:#9bb0bb;--line:#263a46;--acc:#6cc0ee;--accbg:#1a3342;--pos:#5fcf94;--neg:#ef8a76;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Bengali','Hind Siliguri','Segoe UI',sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:18px 14px 48px}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.2rem;margin:10px 0 12px}
+.sub{color:var(--mute);margin:2px 0 16px;font-size:.92rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 10px;text-align:left;cursor:pointer;font:inherit;color:var(--ink);font-weight:600;min-height:72px}
+.grid button span{display:block;font-size:1.4rem}
+.hide{display:none}
+.back,.lo{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;color:var(--ink);font-weight:600}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+label{font-size:.88rem;color:var(--mute);display:block}
+label small{color:var(--mute)}
+input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:3px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.r{display:flex;justify-content:space-between;gap:10px;align-items:baseline;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.r b{font-size:1.1rem;text-align:right}.r small{color:var(--mute);font-weight:400}
+.hl{background:var(--accbg);border-color:var(--acc)}.hl b{font-size:1.5rem;color:var(--acc)}
+.pos b{color:var(--pos)}.neg b{color:var(--neg)}
+.note{color:var(--mute);font-size:.85rem;margin:12px 0}
+.big{font-size:3rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.seg3 button{padding:14px 6px;font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#s1{background:var(--acc);color:#fff;border-color:var(--acc)}
+.adds{display:flex;gap:8px;margin-bottom:10px}.adds input{margin:0}
+.lap{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line)}
+.del{background:none;border:0;color:var(--mute);font-size:1.2rem;cursor:pointer;padding:2px 8px}
+#sl{max-height:180px;overflow-y:auto;margin-bottom:12px}
+.lcd{display:flex;justify-content:center;align-items:flex-end;gap:4px;background:#07140d;border:2px solid #1c3a28;padding:18px 8px;border-radius:12px;margin-bottom:6px}
+.dg{width:32px;height:56px}.dg .on{fill:#5dff9a}.dg .off{fill:#12281b}
+.cl{color:#5dff9a;font-size:2.2rem;font-weight:700;line-height:1;padding:0 2px;font-family:monospace}
+.sub2{text-align:center;color:var(--mute);font-size:.88rem;margin-bottom:12px}
+@media(max-width:380px){.dg{width:26px;height:46px}}
+.credit{text-align:center;color:var(--mute);font-size:.85rem;margin-top:32px;padding-top:14px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>IE ক্যালকুলেটর</h1>
+<p class="sub">গার্মেন্টস ইন্ডাস্ট্রিয়াল ইঞ্জিনিয়ারিং হিসাব, ইন্টারনেট ছাড়াই চলে</p>
+<div id="menu" class="grid"></div>
+<section id="view" class="hide"></section>
+<footer class="credit">Software made by Sabbir Sheikh</footer>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},ivs=null;
+function n(x){x=parseFloat(x);return isFinite(x)?x:0}
+function dv(a,b){return b?a/b:NaN}
+function fm(x){return isFinite(x)?(Math.round(x*100)/100).toLocaleString('en-US',{maximumFractionDigits:2}):'—'}
+function load(k){try{return JSON.parse(localStorage.getItem('iecalc-'+k))}catch(e){return null}}
+function save(k,v){try{localStorage.setItem('iecalc-'+k,JSON.stringify(v))}catch(e){}}
+function rows(list){return list.map(function(r){var x=r[1],sg=r[4]?(x>0?' pos':x<0?' neg':''):'';
+ return '<div class="r'+(r[3]?' hl':'')+sg+'"><span>'+r[0]+'</span><b>'+(r[4]&&x>0?'+':'')+fm(x)+' <small>'+(r[2]||'')+'</small></b></div>'}).join('')}
+var C=[
+{id:'sw',e:'⏱️',t:'স্টপওয়াচ টাইম স্টাডি',sw:1,n:'SMV = (গড় সাইকেল টাইম × রেটিং%) × (1 + অ্যালাউয়েন্স%) ÷ 60। প্রতি সাইকেল শেষে ল্যাপ চাপুন, বা হাতে পাওয়া টাইম যোগ করুন।'},
+{id:'smv',e:'📏',t:'SMV ক্যালকুলেশন',f:[['avg','গড় সাইকেল টাইম','সেকেন্ড',30],['rt','রেটিং','%',100],['al','অ্যালাউয়েন্স','%',15]],
+ o:function(v){var b=v.avg*v.rt/100,s=b*(1+v.al/100);return[['SMV',s/60,'মিনিট',1],['বেসিক টাইম',b,'সেকেন্ড'],['স্ট্যান্ডার্ড টাইম',s,'সেকেন্ড'],['এক অপারেটরের ক্যাপাসিটি',dv(3600,s),'পিস/ঘণ্টা']]},
+ n:'বেসিক টাইম = গড় টাইম × রেটিং%। SMV = বেসিক টাইম × (1 + অ্যালাউয়েন্স%) ÷ 60।'},
+{id:'target',e:'🎯',t:'টার্গেট ক্যালকুলেশন',f:[['op','অপারেটর','জন',30],['smv','SMV','মিনিট',12.5],['eff','প্ল্যান এফিসিয়েন্সি','%',60],['hr','কাজের সময়','ঘণ্টা',8]],
+ o:function(v){var h=dv(v.op*60*v.eff/100,v.smv);return[['ঘণ্টাপ্রতি টার্গেট',h,'পিস',1],['দৈনিক টার্গেট',h*v.hr,'পিস'],['100% এ পটেনশিয়াল/ঘণ্টা',dv(v.op*60,v.smv),'পিস'],['প্রতি অপারেটর/ঘণ্টা',dv(h,v.op),'পিস']]},
+ n:'ঘণ্টাপ্রতি টার্গেট = (অপারেটর × 60 × এফিসিয়েন্সি%) ÷ SMV'},
+{id:'eff',e:'📈',t:'এফিসিয়েন্সি ক্যালকুলেশন',f:[['pcs','মোট উৎপাদন','পিস',700],['smv','SMV','মিনিট',12.5],['op','অপারেটর','জন',30],['hr','কাজের সময়','ঘণ্টা',8],['ot','ওভারটাইম (গড়)','ঘণ্টা',0]],
+ o:function(v){var a=v.op*(v.hr+v.ot)*60,e=v.pcs*v.smv;return[['এফিসিয়েন্সি',dv(e,a)*100,'%',1],['আর্নড মিনিট',e,'মিনিট'],['অ্যাভেইলেবল মিনিট',a,'মিনিট']]},
+ n:'এফিসিয়েন্সি% = (উৎপাদন × SMV) ÷ (অপারেটর × মোট ঘণ্টা × 60) × 100'},
+{id:'bpt',e:'⚖️',t:'BPT ও লাইন ব্যালেন্সিং',f:[['ts','মোট SMV (সব অপারেশন)','মিনিট',12.5],['op','ওয়ার্কস্টেশন/অপারেটর','জন',30],['mx','সবচেয়ে বড় অপারেশনের SMV (ঐচ্ছিক)','মিনিট',0.6]],
+ o:function(v){var b=dv(v.ts,v.op),be=v.mx?dv(v.ts,v.op*v.mx)*100:NaN;return[['BPT',b,'মিনিট',1],['BPT',b*60,'সেকেন্ড'],['BPT অনুযায়ী আউটপুট/ঘণ্টা',dv(60,b),'পিস'],['লাইন ব্যালেন্সিং এফিসিয়েন্সি',be,'%'],['ব্যালেন্স লস',100-be,'%']]},
+ n:'BPT = মোট SMV ÷ অপারেটর। ব্যালেন্সিং এফিসিয়েন্সি = মোট SMV ÷ (অপারেটর × সবচেয়ে বড় অপারেশন SMV) × 100'},
+{id:'pot',e:'🏭',t:'পটেনশিয়াল ও ক্যাপাসিটি',f:[['op','অপারেটর','জন',30],['smv','SMV','মিনিট',12.5],['hr','কাজের সময়','ঘণ্টা',8],['eff','এফিসিয়েন্সি','%',60],['mx','বটলনেক অপারেশন SMV (ঐচ্ছিক)','মিনিট',0.6]],
+ o:function(v){var p=dv(v.op*v.hr*60,v.smv);return[['দৈনিক পটেনশিয়াল (100%)',p,'পিস',1],['দৈনিক ক্যাপাসিটি (এফিসিয়েন্সি অনুযায়ী)',p*v.eff/100,'পিস'],['বটলনেক ক্যাপাসিটি/ঘণ্টা',v.mx?60/v.mx:NaN,'পিস'],['বটলনেক ক্যাপাসিটি/দিন',v.mx?60/v.mx*v.hr:NaN,'পিস']]},
+ n:'পটেনশিয়াল = (অপারেটর × ঘণ্টা × 60) ÷ SMV। বটলনেক ক্যাপাসিটি = 60 ÷ সবচেয়ে ধীর অপারেশনের SMV (প্রতি স্টেশনে ১ জন ধরে)।'},
+{id:'cpm',e:'💰',t:'CPM ও CM কস্ট',f:[['cost','মাসিক মোট খরচ','৳',3000000],['op','অপারেটর','জন',300],['days','কাজের দিন/মাস','দিন',26],['hr','কাজের সময়/দিন','ঘণ্টা',8],['eff','এফিসিয়েন্সি','%',60],['smv','SMV (পিস প্রতি)','মিনিট',12.5]],
+ o:function(v){var c=dv(v.cost,v.op*v.days*v.hr*60),ce=dv(c,v.eff/100),cm=v.smv*ce;return[['CPM (100% এ)',c,'৳/মিনিট',1],['কার্যকর CPM (এফিসিয়েন্সি সহ)',ce,'৳/মিনিট'],['CM প্রতি পিস',cm,'৳'],['CM প্রতি ডজন',cm*12,'৳']]},
+ n:'CPM = মাসিক মোট খরচ ÷ (অপারেটর × দিন × ঘণ্টা × 60)। CM/পিস = SMV × CPM ÷ এফিসিয়েন্সি%। মোট খরচে কী কী ধরবেন তা আপনার ফ্যাক্টরির নিয়ম অনুযায়ী ঠিক করুন।'},
+{id:'ppm',e:'💹',t:'PPM (প্রফিট পার মিনিট)',f:[['cm','আর্নিং/CM প্রতি পিস (FOB − ম্যাটেরিয়াল খরচ)','৳',22],['smv','SMV','মিনিট',12.5],['cpm','CPM (100% এ)','৳/মিনিট',0.8],['eff','এফিসিয়েন্সি','%',60],['op','অপারেটর','জন',30],['hr','কাজের সময়/দিন','ঘণ্টা',8],['days','কাজের দিন/মাস','দিন',26]],
+ o:function(v){var epm=dv(v.cm,v.smv),cs=dv(v.cpm,v.eff/100),pp=epm-cs,em=v.op*60*v.eff/100,ph=pp*em;return[['PPM (প্রফিট পার মিনিট)',pp,'৳/মিনিট',1,1],['EPM (আর্নিং পার মিনিট)',epm,'৳/মিনিট'],['কার্যকর খরচ প্রতি স্ট্যান্ডার্ড মিনিট',cs,'৳/মিনিট'],['প্রফিট প্রতি পিস',v.cm-v.smv*cs,'৳','',1],['লাইনের প্রফিট/ঘণ্টা',ph,'৳','',1],['প্রফিট/দিন',ph*v.hr,'৳','',1],['প্রফিট/মাস',ph*v.hr*v.days,'৳','',1],['ব্রেক-ইভেন এফিসিয়েন্সি',dv(v.cpm*v.smv,v.cm)*100,'%']]},
+ n:'EPM = CM ÷ SMV। PPM = EPM − (CPM ÷ এফিসিয়েন্সি%)। প্রফিট/ঘণ্টা = PPM × (অপারেটর × 60 × এফিসিয়েন্সি%)। ব্রেক-ইভেন এফিসিয়েন্সি = CPM × SMV ÷ CM × 100। CM = FOB − ফেব্রিক/ট্রিমস খরচ। সব মান একই মুদ্রায় দিন।'},
+{id:'ot',e:'🕒',t:'ওভারটাইম (OT) ক্যালকুলেশন',f:[['basic','মাসিক বেসিক বেতন','৳',12000],['dv','মাসিক ঘণ্টার ভাগফল','ঘণ্টা',208],['mult','OT গুণক','গুণ',2],['oth','OT ঘণ্টা (জনপ্রতি)','ঘণ্টা',2],['wk','OT করা কর্মী','জন',30],['op','অপারেটর (উৎপাদনের জন্য)','জন',30],['smv','SMV','মিনিট',12.5],['eff','OT তে এফিসিয়েন্সি','%',60]],
+ o:function(v){var r=dv(v.basic,v.dv),or=r*v.mult,pw=or*v.oth,tot=pw*v.wk,ex=dv(v.op*60*v.eff/100,v.smv)*v.oth;return[['OT রেট/ঘণ্টা',or,'৳',1],['জনপ্রতি OT পেমেন্ট',pw,'৳'],['মোট OT পেমেন্ট',tot,'৳'],['OT তে অতিরিক্ত উৎপাদন',ex,'পিস'],['অতিরিক্ত পিস প্রতি OT খরচ',dv(tot,ex),'৳']]},
+ n:'OT রেট = (মাসিক বেসিক ÷ মাসিক ঘণ্টা) × গুণক। সাধারণত 208 ঘণ্টা ও দ্বিগুণ হার ধরা হয়, তবে আপনার ফ্যাক্টরি/আইনের নিয়ম মিলিয়ে নিন।'},
+{id:'var',e:'📊',t:'ভেরিয়েন্স ক্যালকুলেশন',f:[['tp','টার্গেট উৎপাদন','পিস',1000],['ap','প্রকৃত উৎপাদন','পিস',920],['te','টার্গেট এফিসিয়েন্সি','%',60],['ae','প্রকৃত এফিসিয়েন্সি','%',55],['bc','বাজেট খরচ','৳',50000],['ac','প্রকৃত খরচ','৳',52000]],
+ o:function(v){return[['উৎপাদন ভেরিয়েন্স',v.ap-v.tp,'পিস',1,1],['উৎপাদন ভেরিয়েন্স %',dv(v.ap-v.tp,v.tp)*100,'%','',1],['এফিসিয়েন্সি ভেরিয়েন্স',v.ae-v.te,'পয়েন্ট','',1],['খরচ ভেরিয়েন্স (বাজেট − প্রকৃত)',v.bc-v.ac,'৳','',1]]},
+ n:'সবুজ (+) মানে লক্ষ্যের চেয়ে ভালো, লাল (−) মানে লক্ষ্যের নিচে। খরচে বাজেটের চেয়ে কম হলে সবুজ।'},
+{id:'dhu',e:'🔍',t:'DHU / কোয়ালিটি',f:[['insp','পরিদর্শিত পিস','পিস',1000],['dp','ত্রুটিপূর্ণ পিস','পিস',25],['dc','মোট ত্রুটি (ডিফেক্ট)','টি',40]],
+ o:function(v){return[['DHU',dv(v.dc,v.insp)*100,'%',1],['ডিফেক্ট রেট (পিস)',dv(v.dp,v.insp)*100,'%'],['ডিফেক্ট পার মিলিয়ন (DPM)',dv(v.dp,v.insp)*1e6,''],['RFT (Right First Time)',dv(v.insp-v.dp,v.insp)*100,'%']]},
+ n:'DHU = মোট ত্রুটি ÷ পরিদর্শিত পিস × 100। DPM = ত্রুটিপূর্ণ পিস ÷ পরিদর্শিত পিস × 1,000,000।'},
+{id:'man',e:'👷',t:'প্রয়োজনীয় ম্যানপাওয়ার',f:[['tg','দৈনিক টার্গেট','পিস',700],['smv','SMV','মিনিট',12.5],['eff','এফিসিয়েন্সি','%',60],['hr','কাজের সময়','ঘণ্টা',8]],
+ o:function(v){var m=dv(v.tg*v.smv,v.eff/100*v.hr*60);return[['প্রয়োজনীয় অপারেটর',m,'জন',1],['পূর্ণসংখ্যায় (উপরে)',isFinite(m)?Math.ceil(m):NaN,'জন']]},
+ n:'অপারেটর = (টার্গেট × SMV) ÷ (এফিসিয়েন্সি% × ঘণ্টা × 60)'},
+{id:'ord',e:'📦',t:'অর্ডার ডেলিভারি ও Takt টাইম',f:[['qty','অর্ডার পরিমাণ','পিস',10000],['dt','দৈনিক উৎপাদন','পিস',700],['wm','দৈনিক কাজের সময়','মিনিট',480],['dm','দৈনিক চাহিদা (Takt এর জন্য)','পিস',700]],
+ o:function(v){var t=dv(v.wm,v.dm);return[['প্রয়োজনীয় দিন',dv(v.qty,v.dt),'দিন',1],['পূর্ণসংখ্যায় (উপরে)',v.dt?Math.ceil(v.qty/v.dt):NaN,'দিন'],['Takt টাইম',t,'মিনিট/পিস'],['Takt টাইম',t*60,'সেকেন্ড/পিস']]},
+ n:'দিন = অর্ডার ÷ দৈনিক উৎপাদন। Takt টাইম = দৈনিক কাজের সময় ÷ দৈনিক চাহিদা।'}
+];
+var menu=$('menu'),view=$('view');
+menu.innerHTML=C.map(function(c,i){return '<button data-i="'+i+'"><span>'+c.e+'</span>'+c.t+'</button>'}).join('');
+menu.addEventListener('click',function(e){var b=e.target.closest('button');if(b)open(C[+b.dataset.i])});
+function home(){clearInterval(ivs);view.classList.add('hide');menu.classList.remove('hide');window.scrollTo(0,0)}
+function head(c){return '<button class="back" id="bk">← সব ক্যালকুলেটর</button><h2>'+c.e+' '+c.t+'</h2>'}
+function open(c){menu.classList.add('hide');view.classList.remove('hide');window.scrollTo(0,0);c.sw?stopwatch(c):calc(c)}
+function calc(c){var s=load(c.id)||{},h=head(c)+'<div class="fields">';
+ c.f.forEach(function(f){h+='<label>'+f[1]+' <small>('+f[2]+')</small><input type="number" inputmode="decimal" step="any" data-k="'+f[0]+'" value="'+(s[f[0]]!=null?s[f[0]]:f[3])+'"></label>'});
+ view.innerHTML=h+'</div><div id="out"></div><p class="note">'+c.n+'</p><button class="lo" id="rs">ডিফল্ট মান ফিরিয়ে আনুন</button>';
+ function run(){var v={},sv={};view.querySelectorAll('input[data-k]').forEach(function(i){v[i.dataset.k]=n(i.value);sv[i.dataset.k]=i.value});save(c.id,sv);$('out').innerHTML=rows(c.o(v))}
+ view.addEventListener('input',run);$('bk').onclick=home;
+ $('rs').onclick=function(){view.querySelectorAll('input[data-k]').forEach(function(i){i.value=c.f.filter(function(f){return f[0]===i.dataset.k})[0][3]});run()};run()}
+var SEG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'},PL={a:'4,2 16,2 14,5 6,5',b:'17,3 17,15 14,13 14,6',c:'17,19 17,31 14,28 14,21',d:'4,32 16,32 14,29 6,29',e:'3,19 6,21 6,28 3,31',f:'3,3 6,6 6,13 3,15',g:'4,17 6,15 14,15 16,17 14,19 6,19'};
+function digit(d){var on=SEG[d]||'';return '<svg class="dg" viewBox="0 0 20 34" aria-hidden="true">'+Object.keys(PL).map(function(k){return '<polygon points="'+PL[k]+'" class="'+(on.indexOf(k)>=0?'on':'off')+'"/>'}).join('')+'</svg>'}
+function lcd(ms){var t=Math.floor(ms/10),p=function(x){return (x<10?'0':'')+x},str=p(Math.floor(t/6000)%100)+':'+p(Math.floor(t/100)%60)+'.'+p(t%100);return str.split('').map(function(c){return c===':'||c==='.'?'<span class="cl">'+c+'</span>':digit(c)}).join('')}
+function stopwatch(c){var laps=load('sw')||[],run=false,ls=0,acc=0,wl=null,p=load('swp')||{rt:100,al:15};
+ view.innerHTML=head(c)+'<div class="lcd" id="swt" aria-live="off"></div><div class="sub2" id="swi"></div><div class="seg3"><button id="s1">স্টার্ট</button><button id="s2">ল্যাপ</button><button id="s3">রিসেট</button></div><div class="adds"><input id="sm" type="number" inputmode="decimal" step="any" placeholder="হাতে পাওয়া টাইম (সেকেন্ড)"><button class="lo" id="sa">যোগ</button></div><div id="sl"></div><div class="fields"><label>রেটিং <small>(%)</small><input id="rt" type="number" inputmode="decimal" value="'+p.rt+'"></label><label>অ্যালাউয়েন্স <small>(%)</small><input id="al" type="number" inputmode="decimal" value="'+p.al+'"></label></div><div id="out"></div><p class="note">'+c.n+'</p>';
+ function draw(){var k=laps.length,sum=laps.reduce(function(a,b){return a+b},0),avg=k?sum/k:NaN,rt=n($('rt').value),al=n($('al').value),b=avg*rt/100,s=b*(1+al/100);
+  save('swp',{rt:$('rt').value,al:$('al').value});
+  $('sl').innerHTML=laps.map(function(x,i){return '<div class="lap"><span>#'+(i+1)+'</span><b>'+fm(x)+' সে.</b><button class="del" data-i="'+i+'" aria-label="মুছুন">×</button></div>'}).join('');
+  $('out').innerHTML=rows([['SMV',s/60,'মিনিট',1],['স্ট্যান্ডার্ড টাইম',s,'সেকেন্ড'],['বেসিক টাইম',b,'সেকেন্ড'],['গড় সাইকেল টাইম',avg,'সেকেন্ড'],['সাইকেল সংখ্যা',k,'টি'],['সর্বনিম্ন',k?Math.min.apply(null,laps):NaN,'সেকেন্ড'],['সর্বোচ্চ',k?Math.max.apply(null,laps):NaN,'সেকেন্ড'],['ক্যাপাসিটি/ঘণ্টা',dv(3600,s),'পিস']])}
+ function ms(){return acc+(run?performance.now()-ls:0)}
+ function tick(){$('swt').innerHTML=lcd(ms());var tot=laps.reduce(function(a,b){return a+b},0)*1000+ms();$('swi').textContent='ল্যাপ #'+(laps.length+1)+(laps.length?' · শেষ ল্যাপ '+fm(laps[laps.length-1])+' সে.':'')+' · মোট '+fm(tot/1000)+' সে.'}
+ function add(x){if(x>0){laps.push(Math.round(x*100)/100);save('sw',laps);draw();tick()}}
+ $('s1').onclick=function(){if(!run){run=true;ls=performance.now();ivs=setInterval(tick,30);this.textContent='স্টপ';try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(l){wl=l}).catch(function(){})}catch(e){}}else{acc+=performance.now()-ls;run=false;clearInterval(ivs);this.textContent='স্টার্ট';try{wl&&wl.release();wl=null}catch(e){}tick()}};
+ $('s2').onclick=function(){if(!run)return;var t=performance.now(),m=acc+t-ls;acc=0;ls=t;add(m/1000)};
+ $('s3').onclick=function(){laps=[];save('sw',laps);acc=0;ls=performance.now();draw();tick()};
+ $('sa').onclick=function(){add(n($('sm').value));$('sm').value=''};
+ $('sl').onclick=function(e){var i=e.target.dataset&&e.target.dataset.i;if(i==null)return;laps.splice(+i,1);save('sw',laps);draw()};
+ $('rt').oninput=$('al').oninput=draw;$('bk').onclick=home;draw();tick()}
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+})();
+</script>
+</body>
+</html>

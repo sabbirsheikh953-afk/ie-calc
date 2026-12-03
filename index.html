@@ -57,6 +57,12 @@ th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white
 th:first-child,td:first-child{text-align:left}
 thead th{position:sticky;top:0;background:var(--accbg);color:var(--ink)}
 .err{color:var(--neg);font-weight:600;margin:10px 0}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.seg2 button{padding:10px;font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{background:var(--accbg);border-radius:6px;padding:3px 8px;font-size:.86rem}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=search]{margin-bottom:0}
 .credit{text-align:center;color:var(--mute);font-size:.85rem;margin-top:32px;padding-top:14px;border-top:1px solid var(--line)}
 </style>
 </head>
@@ -122,13 +128,15 @@ var C=[
  o:function(v){var t=dv(v.wm,v.dm);return[['Days required',dv(v.qty,v.dt),'days',1],['Rounded up',v.dt?Math.ceil(v.qty/v.dt):NaN,'days'],['Takt time',t,'min/pc'],['Takt time',t*60,'sec/pc']]},
  n:'Days = Order ÷ Daily output. Takt time = Daily working time ÷ Daily demand.'},
 {id:'rd',e:'🗓️',t:'Required Run Days (Order Plan)',rd:1,n:'Target % of each day comes from the learning-curve policy: Target Help = (SMV range code for New/Repeat) × 3 for Special buyers. Day 1 to 10 are read from the policy table, later days continue from the previous day plus the daily increment of the buyer and item. Target pcs = Target% × Working hours × Manpower × 60 ÷ SMV. The plan runs until cumulative production passes the order quantity, and the last day counts fully.'}
+,{id:'tk',e:'📋',t:'SMV Change WH & Target% Tracker',tk:1,n:'SMV-change hours = 6 + ((New SMV ÷ Pre SMV) − 1) × 2 when SMV increases, or 4 + (4 − (Pre SMV ÷ New SMV)) × 0.6 when SMV decreases (you can override). These hours get the SMV-change target % (default 12%), the other hours that day get the 1st day target %. Averages are weighted by minutes. If the line works fewer hours than the SMV-change hours, the rest carry over to the next day. Setting Status to Done (or tapping ✓ Done) moves the entry to the Done tab.'},
+{id:'pv',e:'⏳',t:'Plan vs Actual WH (Target%)',pv:1,n:'Today actual target % = Target efficiency % × larger(Plan, Actual WH) ÷ smaller(Plan, Actual WH). This equals Target Min ÷ Input Min in your Excel sheet, so no manpower or SMV is needed. Note: when Actual WH is more than Plan, the sheet also raises the percentage, and this calculator follows the sheet.'}
 ];
 var menu=$('menu'),view=$('view');
 menu.innerHTML=C.map(function(c,i){return '<button data-i="'+i+'"><span>'+c.e+'</span>'+c.t+'</button>'}).join('');
 menu.addEventListener('click',function(e){var b=e.target.closest('button');if(b)open(C[+b.dataset.i])});
 function home(){clearInterval(ivs);view.oninput=view.onclick=null;view.classList.add('hide');menu.classList.remove('hide');window.scrollTo(0,0)}
 function head(c){return '<button class="back" id="bk">← All calculators</button><h2>'+c.e+' '+c.t+'</h2>'}
-function open(c){clearInterval(ivs);view.oninput=view.onclick=null;menu.classList.add('hide');view.classList.remove('hide');window.scrollTo(0,0);c.sw?stopwatch(c):c.vr?variance(c):c.rd?runDays(c):calc(c)}
+function open(c){clearInterval(ivs);view.oninput=view.onclick=null;menu.classList.add('hide');view.classList.remove('hide');window.scrollTo(0,0);c.sw?stopwatch(c):c.vr?variance(c):c.rd?runDays(c):c.tk?tracker(c):c.pv?planAct(c):calc(c)}
 function calc(c){var s=load(c.id)||{},h=head(c)+'<div class="fields">';
  c.f.forEach(function(f){h+='<label>'+f[1]+' <small>('+f[2]+')</small><input type="number" inputmode="decimal" step="any" data-k="'+f[0]+'" value="'+(s[f[0]]!=null?s[f[0]]:f[3])+'">'+(f[4]?'<div class="lcd mini" data-t="'+f[0]+'" aria-hidden="true"></div>':'')+'</label>'});
  view.innerHTML=h+'</div><div id="out"></div><p class="note">'+c.n+'</p><button class="lo" id="rs">Restore default values</button>';
@@ -161,6 +169,78 @@ function runDays(c){var s=load('rundays')||{smv:20,wh:10,mp:50,order:170000,buye
   $('rsum').innerHTML=rows([['Total run days',D.length,'days',1],['Average target',dv(T,I)*100,'%'],['Target Help (learning curve)',r.help,'('+r.code+(v.buyer==='Special'?' × 3':'')+')'],['Total planned production',last.y,'pcs'],['Excess over order',last.y-v.order,'pcs'],['Daily input',D[0].im,'min']])+(r.capped?'<div class="err">Stopped at 3000 days. Check SMV, manpower and order quantity.</div>':'');
   $('rtab').innerHTML='<div class="tw"><table><thead><tr><th>Day</th><th>Target %</th><th>Target pcs</th><th>YTD pcs</th><th>Input Min</th><th>Target Min</th></tr></thead><tbody>'+D.map(function(x){return '<tr><td>'+x.d+'</td><td>'+fm(x.c*100)+'%</td><td>'+pc(x.p)+'</td><td>'+pc(x.y)+'</td><td>'+pc(x.im)+'</td><td>'+pc(x.tm)+'</td></tr>'}).join('')+'</tbody></table></div>'}
  view.oninput=run;$('bk').onclick=home;run()}
+function today(){var d=new Date(),p=function(x){return (x<10?'0':'')+x};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function blank(x){return x===''||x==null}
+var GS=12;
+function calcE(e){var pre=n(e.pre),nw=n(e.nw),m=n(e.wh0),t0=n(e.t0),S=blank(e.ta)?GS:n(e.ta),auto=NaN;
+ if(pre>0&&nw>0)auto=nw>=pre?6+((nw/pre)-1)*2:4+(4-(pre/nw))*0.6;
+ var A=blank(e.a0)?auto:n(e.a0),r={auto:auto,A:A,S:S,days:[]};
+ if(!(m>0&&isFinite(A))){r.avg0=NaN;return r}
+ var b=Math.min(m,A),nn=m-b,R=A-b,pb=nn,pt=t0,live=true;
+ r.b0=b;r.n0=nn;r.R0=R;r.avg0=(b*S+nn*t0)/m;
+ (e.days||[]).forEach(function(d){var o={},wh=n(d.wh);
+  if(live&&!blank(d.t)&&wh>0){var t=n(d.t),bc=Math.min(wh,R),rest=wh-bc,ap=blank(d.al)?Math.max(0,rest-pb):n(d.al),bt=rest-ap;R-=bc;
+   o={bc:bc,ap:ap,bt:bt,avg:(bc*S+ap*pt+bt*t)/wh,warn:ap<0||ap>rest,R:R,pt:pt};
+   if(bc<wh){if(!blank(d.al))pb=bt;pt=t}}
+  else live=false;
+  r.days.push(o)});
+ return r}
+window.IEcalc={calcE:calcE};
+function tracker(c){var E=load('smvwh')||[],tab='Open',q='',lim=60,F=null,last=null;
+ var gs=load('smvwh_S');GS=blank(gs)?12:n(gs);
+ if(!load('smvwh_v2')){E.forEach(function(e){if(e.id<1e9){e.ta='';(e.days||[]).forEach(function(d){d.al=''})}});save('smvwh',E);save('smvwh_v2',1)}
+ function sv(){save('smvwh',E)}
+ function cnt(s){return E.filter(function(e){return e.status===s}).length}
+ function msg(h){var m=$('tmsg');if(m)m.innerHTML=h||''}
+ function card(e){var r=calcE(e),ch=[['D0',r.avg0]].concat(r.days.map(function(d,i){return ['D'+(i+1),d.avg]})).filter(function(x){return isFinite(x[1])}).map(function(x){return '<span class="chip">'+x[0]+' <b>'+fm(x[1])+'%</b></span>'}).join(''),ar=n(e.nw)>n(e.pre)?'↑':n(e.nw)<n(e.pre)?'↓':'=',id=' data-id="'+e.id+'"';
+  return '<div class="lb"><div><b>'+esc(e.line||'—')+'</b> · '+esc(e.buyer||'')+' · '+esc(e.style||'')+'</div><div class="note" style="margin:2px 0 6px">'+esc([e.item,e.rem,e.date].filter(Boolean).join(' · '))+'</div>'+((e.pre||e.nw)?'<div>SMV '+esc(e.pre)+' → '+esc(e.nw)+' '+ar+' · SMV-change hours '+fm(r.A)+' h</div>':'')+'<div class="chips">'+(ch||'<span class="note">No result yet</span>')+'</div><div class="acts"><button class="lo" data-a="edit"'+id+'>Edit</button><button class="lo" data-a="'+(e.status==='Open'?'done':'reopen')+'"'+id+'>'+(e.status==='Open'?'✓ Done':'↩ Reopen')+'</button><button class="del" data-a="del"'+id+' aria-label="Delete">🗑</button></div></div>'}
+ function list(){var s=q.toLowerCase(),L=E.filter(function(e){return e.status===tab&&(!s||[e.line,e.buyer,e.style,e.item,e.rem,e.date].join(' ').toLowerCase().indexOf(s)>=0)}).sort(function(a,b){var x=a.date||'',y=b.date||'';return x<y?1:x>y?-1:b.id-a.id});
+  $('tl').innerHTML=L.slice(0,lim).map(card).join('')+(L.length>lim?'<button class="lo" data-a="more">Show more ('+(L.length-lim)+' left)</button>':'')||'<p class="note">No '+tab+' entries.</p>';
+  $('tOpen').textContent='Open ('+cnt('Open')+')';$('tDone').textContent='Done ('+cnt('Done')+')';
+  $('tOpen').setAttribute('aria-pressed',tab==='Open');$('tDone').setAttribute('aria-pressed',tab==='Done')}
+ function showList(){F=null;view.innerHTML=head(c)+'<div class="seg2"><button id="tOpen" data-a="tab" data-t="Open"></button><button id="tDone" data-a="tab" data-t="Done"></button></div><input id="tq" type="search" placeholder="Search line, buyer, style, item, date" value="'+esc(q)+'"><div class="acts" style="margin:10px 0"><button class="lo" data-a="new">+ New entry</button><button class="lo" data-a="exp">Export</button><button class="lo" data-a="imp">Import</button><input type="file" id="tfile" accept=".json,application/json" hidden></div><label style="margin:0 0 8px">SMV-change hours target % <small>(applies to all entries)</small><input id="gsv" type="number" inputmode="decimal" step="any" value="'+GS+'" style="max-width:140px"></label><div id="tmsg" class="note" role="status"></div><div id="tl"></div><p class="note">'+c.n+'</p>';
+  $('bk').onclick=home;$('tfile').onchange=doImport;list()}
+ function form(e){F=JSON.parse(JSON.stringify(e));
+  var I=function(f,l,t,x){return '<label>'+l+'<input data-f="'+f+'" '+(t==='number'?'type="number" inputmode="decimal" step="any"':'type="'+(t||'text')+'"')+(x||'')+' value="'+esc(F[f]==null?'':F[f])+'"></label>'};
+  view.innerHTML='<button class="back" id="bk">← Back to list</button><h2>'+(F.id?'Edit entry':'New entry')+'</h2><div class="fields">'+I('date','Date','date')+'<label>Status<select data-f="status"><option'+(F.status==='Open'?' selected':'')+'>Open</option><option'+(F.status==='Done'?' selected':'')+'>Done</option></select></label>'+I('rem','Remarks (New / Repeat / Similar / Sample)','text',' list="rmk"')+I('line','Line')+I('buyer','Buyer')+I('style','Style')+I('item','Item','text',' list="itm"')+I('pre','Pre SMV (min)','number')+I('nw','New SMV (min)','number')+I('wh0','Hours worked on the SMV change day','number')+I('t0','1st day target % (for hours after the SMV-change hours)','number')+I('ta','SMV-change hours target % (optional, blank = '+GS+')','number',' placeholder="'+GS+'"')+I('a0','SMV-change hours override (optional)','number',' placeholder="auto"')+'</div><datalist id="rmk"><option>New<option>Repeat<option>Similar<option>Sample</datalist><datalist id="itm"><option>Jacket<option>Long Pant<option>Short Pant<option>Vest<option>Pant<option>Overall<option>Coverall<option>Shirt</datalist><div id="r0"></div><h2>Next days</h2>'+F.days.map(function(d,i){var a='data-d="'+i+'" data-k="',x=' type="number" inputmode="decimal" step="any"';return '<div class="lb"><div class="fields f3"><label>Day '+(i+1)+': '+(i+2===2?'2nd':i+2===3?'3rd':(i+2)+'th')+'-day target %<input '+a+'t"'+x+' value="'+esc(d.t)+'"></label><label>Hours worked<input '+a+'wh"'+x+' value="'+esc(d.wh)+'"></label><label>Hours at previous target (optional)<input '+a+'al"'+x+' placeholder="auto" value="'+esc(d.al)+'"></label></div><div id="rd'+i+'" class="note"></div></div>'}).join('')+'<div class="acts">'+(F.days.length<9?'<button class="lo" data-a="addday">+ Add day</button>':'')+(F.days.length>1?'<button class="lo" data-a="rmday">− Remove last day</button>':'')+'</div><p class="note">Each day uses any remaining SMV-change hours first (at the SMV-change target %). The other hours are split between the previous target and today\'s target, unless you type an override.</p><div class="acts"><button class="lo" data-a="save" style="background:var(--acc);color:#fff;border-color:var(--acc)">Save</button><button class="lo" data-a="cancel">Cancel</button></div>';
+  $('bk').onclick=showList;upd()}
+ function upd(){var r=calcE(F),h=function(x){return fm(x)+' h ('+fm(x*60)+' min)'};
+  var ph=document.querySelector('[data-f="a0"]');if(ph)ph.placeholder=isFinite(r.auto)?'auto: '+fm(r.auto):'auto';
+  $('r0').innerHTML=rows([['SMV-change hours ('+(blank(F.a0)?'auto':'override')+')',r.A,'h'],['Average Target',r.avg0,'%',1]])+(isFinite(r.avg0)?'<p class="note">'+h(r.b0)+' at '+fm(r.S)+'% + '+h(r.n0)+' at '+fm(n(F.t0))+'%. Average = (hours × target%) ÷ total hours, SMV-change hours = '+fm(r.A)+' h ('+(blank(F.a0)?(n(F.nw)>=n(F.pre)?'auto, SMV increase rule':'auto, SMV decrease rule'):'override')+').'+(r.R0>0?' '+fm(r.R0)+' h of SMV-change hours carry over to the next day.':'')+'</p>':'<p class="note">Enter Pre SMV, New SMV, hours worked and 1st day target % to see the average target.</p>');
+  F.days.forEach(function(d,i){var x=r.days[i]||{};$('rd'+i).innerHTML=isFinite(x.avg)?'At '+fm(r.S)+'%: '+fm(x.bc)+' h · At previous target ('+fm(x.pt)+'%): '+fm(x.ap)+' h · At today\'s target: '+fm(x.bt)+' h<br><b>Avg target '+fm(x.avg)+'%</b>'+(x.warn?' ⚠ check hours':''):'Enter target % and hours worked'})}
+ function doImport(){var fl=this.files[0],inp=this;if(!fl)return;var rd=new FileReader();
+  rd.onload=function(){try{var a=JSON.parse(rd.result);a=Array.isArray(a)?a:a.entries;if(!Array.isArray(a))throw 0;
+   var d=n(prompt('Mark imported entries older than how many days as Done? (0 = keep the status from the file)','30')),cut=new Date(Date.now()-d*864e5),cs=cut.getFullYear()+'-'+('0'+(cut.getMonth()+1)).slice(-2)+'-'+('0'+cut.getDate()).slice(-2),ids={},k=0;
+   E.forEach(function(e,i){ids[e.id]=i});a.forEach(function(e){if(!e||e.id==null)return;if(ids[e.id]==null){if(d>0&&e.date&&e.date<cs)e.status='Done';E.push(e);k++}else if(e.id<1e9){e.status=E[ids[e.id]].status;E[ids[e.id]]=e;k++}});sv();list();msg('Imported '+k+' entries (rows imported before were refreshed).')}
+  catch(x){msg('Could not read this file. Choose a valid backup file.')}inp.value=''};rd.readAsText(fl)}
+ view.oninput=function(e){var t=e.target;
+  if(t.id==='tq'){q=t.value;lim=60;list();return}
+  if(t.id==='gsv'){GS=blank(t.value)?12:n(t.value);save('smvwh_S',t.value);list();return}
+  if(!F)return;if(t.dataset.f){F[t.dataset.f]=t.value;upd()}else if(t.dataset.d!=null){F.days[+t.dataset.d][t.dataset.k]=t.value;upd()}};
+ view.onclick=function(ev){var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,id=b.dataset.id,e=E.filter(function(x){return String(x.id)===id})[0];
+  if(a==='tab'){tab=b.dataset.t;lim=60;list();msg('')}
+  else if(a==='more'){lim+=60;list()}
+  else if(a==='new')form({date:today(),status:'Open',rem:'',line:'',buyer:'',style:'',item:'',pre:'',nw:'',wh0:'',t0:'',ta:'',a0:'',days:[{t:'',wh:'',al:''}]});
+  else if(a==='edit'&&e)form(e);
+  else if((a==='done'||a==='reopen')&&e){last={id:e.id,s:e.status};e.status=a==='done'?'Done':'Open';sv();list();msg((a==='done'?'Moved to Done. ':'Moved back to Open. ')+'<button class="lo" data-a="undo">Undo</button>')}
+  else if(a==='undo'&&last){E.forEach(function(x){if(x.id===last.id)x.status=last.s});last=null;sv();list();msg('')}
+  else if(a==='del'&&e){if(confirm('Delete this entry permanently?')){E=E.filter(function(x){return x!==e});sv();list()}}
+  else if(a==='exp'){try{var bl=new Blob([JSON.stringify({entries:E})],{type:'application/json'}),l=document.createElement('a');l.href=URL.createObjectURL(bl);l.download='smv-tracker-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();msg('Backup file saved.')}catch(x){msg('Could not save the backup.')}}
+  else if(a==='imp')$('tfile').click();
+  else if(a==='addday'){F.days.push({t:'',wh:'',al:''});form(F)}
+  else if(a==='rmday'){F.days.pop();form(F)}
+  else if(a==='cancel')showList();
+  else if(a==='save'){if(!F.id){F.id=Date.now()+Math.floor(Math.random()*1000);E.push(F)}else{E=E.map(function(x){return x.id===F.id?F:x})}tab=F.status||'Open';sv();showList()}};
+ showList()}
+function planAct(c){var D=load('pva')||[{line:'2C-02',tg:65,act:9.29,plan:11}];
+ function res(d){var tg=n(d.tg),a=n(d.act),p=n(d.plan),hi=Math.max(a,p),lo=Math.min(a,p),h=lo>0?tg*hi/lo:NaN,fl=String(d.line||'').slice(0,2);
+  return rows([['Today actual target %',h,'%',1],['Increase target %',h-tg,'%',0,1],['Gap WH (Actual − Plan)',a-p,'hrs',0,1]])+'<p class="note">'+(fl?'Floor '+esc(fl)+' · ':'')+(a<p?'Less Than Plan':a>p?'More Than Plan':'On Plan')+'</p>'}
+ function out(){D.forEach(function(d,i){$('po'+i).innerHTML=res(d)})}
+ function draw(){view.innerHTML=head(c)+D.map(function(d,i){var a='data-i="'+i+'" data-f="',x=' type="number" inputmode="decimal" step="any"';return '<div class="lb"><div class="lh"><input '+a+'line" type="text" placeholder="Line (e.g. 2C-02)" value="'+esc(d.line)+'">'+(D.length>1?'<button class="del" data-x="'+i+'" aria-label="Remove line">×</button>':'')+'</div><div class="fields f3"><label>Target eff. <small>(%)</small><input '+a+'tg"'+x+' value="'+esc(d.tg)+'"></label><label>Actual WH<input '+a+'act"'+x+' value="'+esc(d.act)+'"></label><label>Plan WH<input '+a+'plan"'+x+' value="'+esc(d.plan)+'"></label></div><div id="po'+i+'"></div></div>'}).join('')+'<button class="lo" id="pa">+ Add line</button><p class="note">'+c.n+'</p>';
+  $('bk').onclick=home;$('pa').onclick=function(){D.push({line:'',tg:65,act:'',plan:''});save('pva',D);draw()};out()}
+ view.oninput=function(e){var t=e.target;if(t.dataset.i==null)return;D[+t.dataset.i][t.dataset.f]=t.value;save('pva',D);out()};
+ view.onclick=function(e){var x=e.target.dataset&&e.target.dataset.x;if(x==null)return;D.splice(+x,1);save('pva',D);draw()};
+ draw()}
 function stopwatch(c){var laps=load('sw')||[],run=false,ls=0,acc=0,wl=null,p=load('swp')||{rt:100,al:15};
  view.innerHTML=head(c)+'<div class="lcd" id="swt" aria-live="off"></div><div class="sub2" id="swi"></div><div class="seg3"><button id="s1">Start</button><button id="s2">Lap</button><button id="s3">Reset</button></div><div class="adds"><input id="sm" type="number" inputmode="decimal" step="any" placeholder="Add time manually (sec)"><button class="lo" id="sa">Add</button></div><div id="sl"></div><div class="fields"><label>Rating <small>(%)</small><input id="rt" type="number" inputmode="decimal" value="'+p.rt+'"></label><label>Allowance <small>(%)</small><input id="al" type="number" inputmode="decimal" value="'+p.al+'"></label></div><div id="out"></div><p class="note">'+c.n+'</p>';
  function draw(){var k=laps.length,sum=laps.reduce(function(a,b){return a+b},0),avg=k?sum/k:NaN,rt=n($('rt').value),al=n($('al').value),b=avg*rt/100,s=b*(1+al/100);
